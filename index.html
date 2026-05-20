@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Store — Login</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0d;
+    --surface: #161616;
+    --border: #2a2a2a;
+    --accent: #e8c87a;
+    --accent-dim: rgba(232,200,122,0.12);
+    --text: #f0ece4;
+    --muted: #888;
+    --error: #e87a7a;
+    --success: #7ae8b0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background-image: radial-gradient(ellipse at 20% 50%, rgba(232,200,122,0.06) 0%, transparent 60%),
+                      radial-gradient(ellipse at 80% 20%, rgba(232,200,122,0.04) 0%, transparent 50%);
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 48px 40px;
+    width: 100%;
+    max-width: 400px;
+    animation: slideUp 0.5s ease;
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 28px;
+    color: var(--accent);
+    text-align: center;
+    margin-bottom: 8px;
+    letter-spacing: -0.5px;
+  }
+
+  .subtitle {
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+    margin-bottom: 40px;
+    font-weight: 300;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    background: var(--bg);
+    border-radius: 10px;
+    padding: 4px;
+    margin-bottom: 32px;
+    border: 1px solid var(--border);
+  }
+
+  .tab {
+    flex: 1;
+    padding: 10px;
+    text-align: center;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted);
+    transition: all 0.2s;
+    user-select: none;
+  }
+
+  .tab.active {
+    background: var(--accent-dim);
+    color: var(--accent);
+    border: 1px solid rgba(232,200,122,0.25);
+  }
+
+  label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 8px;
+  }
+
+  input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 13px 16px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    margin-bottom: 20px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input:focus {
+    border-color: var(--accent);
+  }
+
+  input::placeholder { color: #444; }
+
+  .btn {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 10px;
+    background: var(--accent);
+    color: #0d0d0d;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 4px;
+    letter-spacing: 0.3px;
+  }
+
+  .btn:hover { opacity: 0.88; transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .msg {
+    margin-top: 16px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    text-align: center;
+    display: none;
+  }
+
+  .msg.error   { background: rgba(232,122,122,0.12); color: var(--error); border: 1px solid rgba(232,122,122,0.25); }
+  .msg.success { background: rgba(122,232,176,0.12); color: var(--success); border: 1px solid rgba(122,232,176,0.25); }
+  .msg.show    { display: block; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="logo">🛒 My Store</div>
+  <p class="subtitle">Your premium shopping destination</p>
+
+  <div class="tabs">
+    <div class="tab active" id="tab-login" onclick="switchTab('login')">Login</div>
+    <div class="tab" id="tab-signup" onclick="switchTab('signup')">Sign Up</div>
+  </div>
+
+  <div>
+    <label>Email</label>
+    <input type="email" id="email" placeholder="you@example.com">
+
+    <label>Password</label>
+    <input type="password" id="password" placeholder="••••••••">
+
+    <button class="btn" id="submit-btn" onclick="handleSubmit()">Login</button>
+    <div class="msg" id="msg"></div>
+  </div>
+</div>
+
+<script>
+let mode = 'login';
+
+function switchTab(tab) {
+  mode = tab;
+  document.getElementById('tab-login').classList.toggle('active', tab === 'login');
+  document.getElementById('tab-signup').classList.toggle('active', tab === 'signup');
+  document.getElementById('submit-btn').textContent = tab === 'login' ? 'Login' : 'Create Account';
+  showMsg('', '');
+}
+
+function showMsg(text, type) {
+  const el = document.getElementById('msg');
+  el.textContent = text;
+  el.className = 'msg' + (text ? ' show ' + type : '');
+}
+
+async function handleSubmit() {
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  const btn = document.getElementById('submit-btn');
+
+  if (!email || !password) return showMsg('Please fill in all fields', 'error');
+
+  btn.disabled = true;
+  btn.textContent = mode === 'login' ? 'Logging in…' : 'Creating account…';
+
+  try {
+    const res = await fetch(`/${mode}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      showMsg(data.error || 'Something went wrong', 'error');
+    } else if (mode === 'login') {
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('user', data.email);
+      showMsg('Welcome back! Redirecting…', 'success');
+      setTimeout(() => window.location.href = 'index.html', 800);
+    } else {
+      showMsg('Account created! You can now log in.', 'success');
+      setTimeout(() => switchTab('login'), 1200);
+    }
+  } catch {
+    showMsg('Cannot reach server. Is it running?', 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = mode === 'login' ? 'Login' : 'Create Account';
+  }
+}
+
+// Enter key support
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter') handleSubmit();
+});
+
+// Redirect if already logged in
+if (localStorage.getItem('token')) window.location.href = 'index.html';
+</script>
+</body>
+</html>

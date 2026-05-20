@@ -1,0 +1,282 @@
+/* ============================================================
+   AUTH GUARD — redirect to login if no token
+   ============================================================ */
+const token = localStorage.getItem("token");
+const userEmail = localStorage.getItem("user");
+if (!token) window.location.href = "login.html";
+
+document.getElementById("user").textContent = "Welcome, " + (userEmail || "User");
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let cart = JSON.parse(localStorage.getItem("cart")) || [];
+cart = cart.map(item => ({ ...item, qty: item.qty || 1 }));
+let allProducts = [];
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+function authHeader() {
+  return { "Content-Type": "application/json", "Authorization": "Bearer " + token };
+}
+
+let toastTimer;
+function toast(msg, type = "success") {
+  let el = document.getElementById("toast");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "toast";
+    el.className = "toast";
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.className = "toast " + type + " show";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
+}
+
+/* ============================================================
+   SECTION NAVIGATION
+   ============================================================ */
+function showSection(section) {
+  ["dashboard", "products", "orders"].forEach(s => {
+    document.getElementById(s + "Section").style.display = s === section ? "block" : "none";
+    document.getElementById("nav-" + s).classList.toggle("active", s === section);
+  });
+  if (section === "orders") loadOrders();
+  if (section === "dashboard") updateDashStats();
+}
+
+function updateDashStats() {
+  document.getElementById("dash-cart").textContent = cart.length;
+  document.getElementById("dash-products").textContent = allProducts.length || "—";
+  // Fetch order count
+  fetch("/orders", { headers: authHeader() })
+    .then(r => r.json())
+    .then(data => { document.getElementById("dash-orders").textContent = data.length; })
+    .catch(() => {});
+}
+
+/* ============================================================
+   PRODUCTS
+   ============================================================ */
+fetch("/products")
+  .then(r => r.json())
+  .then(data => {
+    allProducts = data;
+    displayProducts(data);
+    document.getElementById("dash-products").textContent = data.length;
+  })
+  .catch(() => toast("Could not load products", "error"));
+
+function displayProducts(products) {
+  const container = document.getElementById("products");
+  container.innerHTML = "";
+
+  if (products.length === 0) {
+    container.innerHTML = '<div class="loading">No products found 😢</div>';
+    return;
+  }
+
+  products.forEach((p, i) => {
+    const div = document.createElement("div");
+    div.className = "product";
+    div.style.animationDelay = (i * 0.05) + "s";
+    div.innerHTML = `
+      <img src="${p.image}" alt="${p.name}" onerror="this.src='/shoes.webp'">
+      <div class="product-info">
+        <h3>${p.name}</h3>
+        <span class="product-price">₹${p.price.toLocaleString("en-IN")}</span>
+        <button class="btn-add" onclick="addToCart('${p.name}', ${p.price})">Add to Cart</button>
+      </div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function searchProducts() {
+  const val = document.getElementById("search").value.toLowerCase();
+  displayProducts(allProducts.filter(p => p.name.toLowerCase().includes(val)));
+}
+
+/* ============================================================
+   CART
+   ============================================================ */
+function addToCart(name, price) {
+  const existing = cart.find(i => i.name === name);
+  if (existing) {
+    existing.qty += 1;
+  } else {
+    cart.push({ name, price, qty: 1 });
+  }
+  saveCart();
+  updateCartUI();
+  toast(`${name} added to cart 🛍️`);
+}
+
+function removeItem(index) {
+  cart.splice(index, 1);
+  saveCart();
+  updateCartUI();
+}
+
+function clearCart() {
+  cart = [];
+  saveCart();
+  updateCartUI();
+}
+
+function increaseQty(index) {
+  cart[index].qty += 1;
+  saveCart();
+  updateCartUI();
+}
+
+function decreaseQty(index) {
+  if (cart[index].qty > 1) {
+    cart[index].qty -= 1;
+  } else {
+    cart.splice(index, 1);
+  }
+  saveCart();
+  updateCartUI();
+}
+
+function saveCart() {
+  localStorage.setItem("cart", JSON.stringify(cart));
+  document.getElementById("dash-cart").textContent = cart.length;
+}
+
+function updateCartUI() {
+  const cartDiv = document.getElementById("cart");
+  const countSpan = document.getElementById("count");
+  cartDiv.innerHTML = "";
+
+  if (cart.length === 0) {
+    cartDiv.innerHTML = '<div class="cart-empty">Your cart is empty</div>';
+    document.getElementById("total").textContent = "Total: ₹0";
+    countSpan.textContent = "0";
+    return;
+  }
+
+  let total = 0;
+  cart.forEach((item, index) => {
+    total += item.price * item.qty;
+    const div = document.createElement("div");
+    div.className = "cart-item";
+    div.innerHTML = `
+      <div class="cart-left">
+        <span class="cart-name">${item.name}</span>
+        <span class="cart-price">₹${item.price.toLocaleString("en-IN")} each</span>
+      </div>
+      <div class="cart-right">
+        <button class="qty-btn" onclick="decreaseQty(${index})">−</button>
+        <span class="qty">${item.qty}</span>
+        <button class="qty-btn" onclick="increaseQty(${index})">+</button>
+        <button class="remove-btn" onclick="removeItem(${index})">✕</button>
+      </div>
+    `;
+    cartDiv.appendChild(div);
+  });
+
+  document.getElementById("total").textContent =
+    "Total: ₹" + total.toLocaleString("en-IN");
+  countSpan.textContent = cart.reduce((s, i) => s + i.qty, 0);
+}
+
+/* ============================================================
+   CART DRAWER TOGGLE
+   ============================================================ */
+function toggleCart() {
+  const drawer = document.getElementById("cartDrawer");
+  const overlay = document.getElementById("cartOverlay");
+  const open = drawer.classList.toggle("open");
+  overlay.classList.toggle("open", open);
+}
+
+/* ============================================================
+   CHECKOUT
+   ============================================================ */
+function checkout() {
+  if (cart.length === 0) { toast("Cart is empty", "error"); return; }
+
+  fetch("/orders", {
+    method: "POST",
+    headers: authHeader(),
+    body: JSON.stringify({ items: cart })
+  })
+  .then(r => {
+    if (r.status === 401) { logout(); return; }
+    return r.json();
+  })
+  .then(data => {
+    if (!data) return;
+    toast(data.message || "Order placed!");
+    clearCart();
+    toggleCart();
+  })
+  .catch(() => toast("Checkout failed", "error"));
+}
+
+/* ============================================================
+   ORDERS
+   ============================================================ */
+function loadOrders() {
+  const ordersDiv = document.getElementById("orders");
+  ordersDiv.innerHTML = '<div class="loading">Loading orders…</div>';
+
+  fetch("/orders", { headers: authHeader() })
+    .then(r => {
+      if (r.status === 401) { logout(); return; }
+      return r.json();
+    })
+    .then(data => {
+      if (!data) return;
+      ordersDiv.innerHTML = "";
+
+      if (data.length === 0) {
+        ordersDiv.innerHTML = '<div class="loading">No orders yet 📦</div>';
+        return;
+      }
+
+      data.forEach(order => {
+        const orderTotal = order.items.reduce((s, i) => s + i.price * i.qty, 0);
+        const div = document.createElement("div");
+        div.className = "order-card";
+        div.innerHTML = `
+          <div class="order-header">
+            <span>🧾 Order #${order._id.slice(-6).toUpperCase()}</span>
+            <span class="order-date">${new Date(order.createdAt).toLocaleString()}</span>
+          </div>
+          <div class="order-items">
+            ${order.items.map(i => `
+              <div class="order-item">
+                <span>${i.name}</span>
+                <span>₹${i.price.toLocaleString("en-IN")} × ${i.qty}</span>
+              </div>
+            `).join("")}
+          </div>
+          <div class="order-total">₹${orderTotal.toLocaleString("en-IN")}</div>
+        `;
+        ordersDiv.appendChild(div);
+      });
+    })
+    .catch(() => toast("Could not load orders", "error"));
+}
+
+/* ============================================================
+   LOGOUT
+   ============================================================ */
+function logout() {
+  localStorage.removeItem("token");
+  localStorage.removeItem("user");
+  localStorage.removeItem("cart");
+  window.location.href = "login.html";
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+updateCartUI();
+updateDashStats();
